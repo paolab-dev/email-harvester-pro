@@ -1,0 +1,10 @@
+# OS files
+.DS_Store
+Thumbs.db
+
+# Editor
+.vscode/
+.idea/
+
+# ZIP de distribución (opcional, si prefieres no subir el zip)
+*.zip
