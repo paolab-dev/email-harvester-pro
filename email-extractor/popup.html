@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>Email Harvester Pro</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0a0a0f;
+      --surface: #13131a;
+      --surface2: #1c1c28;
+      --border: #2a2a3e;
+      --accent: #00e5a0;
+      --accent2: #7c6aff;
+      --warn: #ffb340;
+      --danger: #ff4d6d;
+      --text: #e8e8f0;
+      --muted: #6b6b8a;
+      --mono: 'Space Mono', monospace;
+      --sans: 'DM Sans', sans-serif;
+    }
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body { width:380px; min-height:520px; background:var(--bg); color:var(--text); font-family:var(--sans); font-size:13px; }
+
+    .header {
+      background:var(--surface); border-bottom:1px solid var(--border);
+      padding:14px 16px; display:flex; align-items:center; justify-content:space-between;
+      position:relative; overflow:hidden;
+    }
+    .header::before { content:''; position:absolute; top:0; left:0; right:0; height:2px; background:linear-gradient(90deg,var(--accent),var(--accent2)); }
+    .logo { display:flex; align-items:center; gap:10px; }
+    .logo-icon { width:28px; height:28px; background:linear-gradient(135deg,var(--accent),var(--accent2)); border-radius:7px; display:flex; align-items:center; justify-content:center; font-size:14px; }
+    .logo-text { font-family:var(--mono); font-size:11px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; }
+    .logo-text span { color:var(--accent); }
+    .badge-count { font-family:var(--mono); font-size:10px; background:var(--accent); color:#000; padding:2px 7px; border-radius:20px; font-weight:700; display:none; }
+
+    .tabs { display:flex; background:var(--surface); border-bottom:1px solid var(--border); }
+    .tab { flex:1; padding:9px; text-align:center; cursor:pointer; font-family:var(--mono); font-size:9px; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); border-bottom:2px solid transparent; transition:all .2s; }
+    .tab.active { color:var(--accent); border-bottom-color:var(--accent); background:rgba(0,229,160,.05); }
+    .tab:hover:not(.active) { color:var(--text); background:var(--surface2); }
+
+    .panel { display:none; flex-direction:column; }
+    .panel.active { display:flex; }
+
+    /* SCAN SECTION */
+    .scan-section { padding:14px 16px 10px; }
+    .url-info { background:var(--surface2); border:1px solid var(--border); border-radius:8px; padding:9px 12px; margin-bottom:12px; display:flex; align-items:center; gap:8px; }
+    .url-dot { width:7px; height:7px; border-radius:50%; background:var(--accent); box-shadow:0 0 6px var(--accent); flex-shrink:0; }
+    .url-dot.linkedin { background:#0a66c2; box-shadow:0 0 6px #0a66c2; }
+    .url-dot.facebook { background:#1877f2; box-shadow:0 0 6px #1877f2; }
+    .url-text { font-family:var(--mono); font-size:10px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; flex:1; }
+
+    /* BUTTONS ROW */
+    .btn-row { display:flex; gap:8px; }
+
+    .scan-btn {
+      flex:1; padding:11px 8px;
+      border:none; border-radius:8px; cursor:pointer;
+      font-family:var(--mono); font-size:10px; font-weight:700;
+      letter-spacing:.08em; text-transform:uppercase;
+      transition:all .2s; position:relative; overflow:hidden; display:flex; align-items:center; justify-content:center; gap:6px;
+    }
+    .scan-btn.primary { background:linear-gradient(135deg,var(--accent),#00c887); color:#000; }
+    .scan-btn.crawl { background:linear-gradient(135deg,var(--accent2),#5a4aff); color:#fff; }
+    .scan-btn:hover { transform:translateY(-1px); }
+    .scan-btn.primary:hover { box-shadow:0 5px 20px rgba(0,229,160,.35); }
+    .scan-btn.crawl:hover { box-shadow:0 5px 20px rgba(124,106,255,.35); }
+    .scan-btn:active { transform:translateY(0); }
+    .scan-btn:disabled { opacity:.4; cursor:not-allowed; transform:none; box-shadow:none; }
+    .btn-spinner { width:12px; height:12px; border:2px solid rgba(0,0,0,.2); border-top-color:currentColor; border-radius:50%; animation:spin .7s linear infinite; display:none; }
+    .scan-btn.crawl .btn-spinner { border-color:rgba(255,255,255,.2); border-top-color:#fff; }
+
+    @keyframes spin { to { transform:rotate(360deg); } }
+
+    /* PROGRESS */
+    .progress-box {
+      margin:0 16px 10px; padding:10px 12px;
+      background:var(--surface2); border:1px solid var(--border); border-radius:8px;
+      display:none;
+    }
+    .progress-box.active { display:block; }
+    .progress-label { font-family:var(--mono); font-size:9px; color:var(--muted); text-transform:uppercase; letter-spacing:.1em; margin-bottom:6px; display:flex; justify-content:space-between; }
+    .progress-label span { color:var(--accent2); }
+    .progress-track { height:4px; background:var(--border); border-radius:4px; overflow:hidden; }
+    .progress-fill { height:100%; background:linear-gradient(90deg,var(--accent2),var(--accent)); border-radius:4px; transition:width .3s; width:0%; }
+    .progress-status { font-size:11px; color:var(--muted); margin-top:6px; }
+    .progress-status strong { color:var(--accent); }
+
+    /* RESULTS */
+    .results-header { padding:9px 16px; display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid var(--border); }
+    .results-label { font-family:var(--mono); font-size:9px; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); }
+    .results-label strong { color:var(--accent); }
+    .actions-row { display:flex; gap:6px; }
+    .action-btn { padding:4px 8px; background:var(--surface2); border:1px solid var(--border); border-radius:5px; color:var(--text); font-family:var(--mono); font-size:9px; letter-spacing:.05em; cursor:pointer; transition:all .15s; white-space:nowrap; }
+    .action-btn:hover { border-color:var(--accent); color:var(--accent); }
+    .action-btn.copy:hover { border-color:var(--accent2); color:var(--accent2); }
+
+    .email-list { max-height:260px; overflow-y:auto; padding:4px 0; }
+    .email-list::-webkit-scrollbar { width:4px; }
+    .email-list::-webkit-scrollbar-thumb { background:var(--border); border-radius:4px; }
+    .email-item { display:flex; align-items:center; padding:7px 16px; gap:10px; cursor:pointer; transition:background .15s; border-bottom:1px solid rgba(42,42,62,.4); }
+    .email-item:hover { background:var(--surface2); }
+    .email-item:hover .email-hint { opacity:1; }
+    .email-icon { font-size:11px; opacity:.4; flex-shrink:0; }
+    .email-addr { flex:1; font-family:var(--mono); font-size:11px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .email-hint { font-size:9px; color:var(--accent); opacity:0; transition:opacity .15s; font-family:var(--mono); }
+    .email-item.copied .email-addr { color:var(--accent); }
+
+    .empty-state { padding:36px 20px; text-align:center; color:var(--muted); }
+    .empty-state .ei { font-size:28px; margin-bottom:10px; opacity:.4; }
+    .empty-state p { font-size:12px; line-height:1.7; }
+    .empty-state strong { color:var(--text); }
+
+    .stats-bar { padding:8px 16px; background:var(--surface2); border-top:1px solid var(--border); display:flex; gap:0; justify-content:center; }
+    .stat { flex:1; text-align:center; }
+    .stat-val { font-family:var(--mono); font-size:15px; font-weight:700; color:var(--accent); }
+    .stat-lbl { font-size:9px; color:var(--muted); text-transform:uppercase; letter-spacing:.08em; }
+
+    /* HISTORY */
+    .history-toolbar { padding:10px 16px; display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border); }
+    .history-list { max-height:430px; overflow-y:auto; }
+    .history-list::-webkit-scrollbar { width:4px; }
+    .history-list::-webkit-scrollbar-thumb { background:var(--border); border-radius:4px; }
+    .history-entry { border-bottom:1px solid var(--border); }
+    .history-entry-header { padding:10px 16px; display:flex; align-items:center; gap:10px; cursor:pointer; transition:background .15s; }
+    .history-entry-header:hover { background:var(--surface2); }
+    .history-domain { flex:1; font-size:12px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .history-meta { display:flex; gap:8px; align-items:center; }
+    .hcount { font-family:var(--mono); font-size:10px; background:rgba(0,229,160,.15); color:var(--accent); padding:1px 6px; border-radius:10px; }
+    .hcount.crawled { background:rgba(124,106,255,.15); color:var(--accent2); }
+    .htime { font-family:var(--mono); font-size:9px; color:var(--muted); }
+    .history-emails { display:none; background:var(--surface2); border-top:1px solid var(--border); }
+    .history-emails.open { display:block; }
+    .history-email-item { padding:5px 16px 5px 32px; font-family:var(--mono); font-size:10px; color:var(--muted); cursor:pointer; transition:color .15s; }
+    .history-email-item:hover { color:var(--accent); }
+
+    .toast { position:fixed; bottom:12px; left:50%; transform:translateX(-50%) translateY(20px); background:var(--accent); color:#000; font-family:var(--mono); font-size:10px; font-weight:700; letter-spacing:.08em; padding:7px 14px; border-radius:20px; opacity:0; transition:all .25s; pointer-events:none; white-space:nowrap; z-index:999; }
+    .toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
+    .toast.purple { background:var(--accent2); color:#fff; }
+  </style>
+</head>
+<body>
+
+<div class="header">
+  <div class="logo">
+    <div class="logo-icon">✉</div>
+    <div class="logo-text">Email<span>Harvester</span></div>
+  </div>
+  <div class="badge-count" id="badgeCount">0</div>
+</div>
+
+<div class="tabs">
+  <div class="tab active" data-tab="scan">⚡ Escanear</div>
+  <div class="tab" data-tab="history">📁 Historial</div>
+</div>
+
+<div class="panel active" id="panel-scan">
+  <div class="scan-section">
+    <div class="url-info">
+      <div class="url-dot" id="urlDot"></div>
+      <div class="url-text" id="currentUrl">Cargando...</div>
+    </div>
+    <div class="btn-row">
+      <button class="scan-btn primary" id="scanBtn">
+        <div class="btn-spinner" id="scanSpinner"></div>
+        <span id="scanText">⚡ Esta página</span>
+      </button>
+      <button class="scan-btn crawl" id="crawlBtn">
+        <div class="btn-spinner" id="crawlSpinner"></div>
+        <span id="crawlText">🕷 Crawl sitio</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="progress-box" id="progressBox">
+    <div class="progress-label">
+      <span>Crawleando sitio...</span>
+      <span id="progressPct">0%</span>
+    </div>
+    <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+    <div class="progress-status" id="progressStatus">Iniciando...</div>
+  </div>
+
+  <div id="resultsSection" style="display:none;">
+    <div class="results-header">
+      <div class="results-label"><strong id="emailCount">0</strong> emails encontrados</div>
+      <div class="actions-row">
+        <button class="action-btn copy" id="copyAllBtn">📋 Copiar</button>
+        <button class="action-btn" id="exportCsvBtn">⬇ CSV</button>
+      </div>
+    </div>
+    <div class="email-list" id="emailList"></div>
+    <div class="stats-bar" id="statsBar" style="display:none;">
+      <div class="stat"><div class="stat-val" id="statTotal">0</div><div class="stat-lbl">Total</div></div>
+      <div class="stat"><div class="stat-val" id="statDomains">0</div><div class="stat-lbl">Dominios</div></div>
+      <div class="stat"><div class="stat-val" id="statPages">—</div><div class="stat-lbl">Páginas</div></div>
+    </div>
+  </div>
+
+  <div id="emptyState" class="empty-state">
+    <div class="ei">🔍</div>
+    <p><strong>⚡ Esta página</strong> — escanea solo la página actual<br><strong>🕷 Crawl sitio</strong> — recorre todo el sitio web automáticamente buscando emails en /contact, /about, /team y más</p>
+  </div>
+</div>
+
+<div class="panel" id="panel-history">
+  <div class="history-toolbar">
+    <span style="font-family:var(--mono);font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.1em;">Historial</span>
+    <button class="action-btn" id="clearHistoryBtn">🗑 Limpiar</button>
+  </div>
+  <div class="history-list" id="historyList"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+<script src="popup.js"></script>
+</body>
+</html>
